@@ -11,15 +11,16 @@
 
 | type        | synth   | receiver | how        | status | comment                               |
 |-------------|---------|----------|------------|:------:|---------------------------------------|
-| smaf        | Nuked   | VaviSmaf | pure java  |  ✅️🚧  | only adpcm                            |
+| smaf        | Nuked   | VaviSmaf | pure java  | ✅️ 🚧  | only adpcm                            |
 | smaf        | Nuked   | -        | pure java  |   ✅️   |                                       |
-| smaf        | Ma7     | -        | pure java  |  ✅️🎯  | the engine of `mfi:yamaha`, adpcm     |
-| mfi:fuetrek | Faith   | VaviMfi  | dll on emu |  ✅️🚧  | TODO heavy, timing, send adpcm to dll |
-| mfi:fuetrek | Fuetrek | -        | pure java  |  ✅️🎯  | uses `AudioEngine` inside             |
-| mfi:yamaha  | Nuked   | VaviMfi  | pure java  | ✅️🚧️  | only adpcm                            |
+| smaf        | Ma7     | -        | pure java  | ✅️ 🎯  | the engine of `mfi:yamaha`, adpcm     |
+| smaf        | Ma5     | -        | dll on emu | ✅️ 🚧  |                                       |
+| mfi:fuetrek | Faith   | VaviMfi  | dll on emu | ✅️ 🚧  | TODO ~~heavy, timing~~, send adpcm to dll |
+| mfi:fuetrek | Fuetrek | -        | pure java  | ✅️ 🎯  | uses `AudioEngine` inside             |
+| mfi:yamaha  | Nuked   | VaviMfi  | pure java  | ✅️ 🚧️ | only adpcm                            |
 | mfi:yamaha  | Nuked   | -        | pure java  |   ✅️   | sample needed                         |
-| mfi:rohm    | Rohm    | -        | pure java  |  ✅️🎯  | bit exact to `rt_synth_2.dll`, no UCS |
-| mfi:yamaha  | Ma7     | -        | pure java  |  ✅️🎯  | bit exact to `libM7_EmuSmw7.so`       |
+| mfi:rohm    | Rohm    | -        | pure java  | ✅️ 🎯  | bit exact to `rt_synth_2.dll`, no UCS |
+| mfi:yamaha  | Ma7     | -        | pure java  | ✅️ 🎯  | bit exact to `libM7_EmuSmw7.so`       |
 
 - 🎯 perfect reproducibility
 
@@ -64,7 +65,7 @@
 
 ### MFi chip detection
 
-- [sample](src/test/java/TestCase.java) #test3 
+- [sample](https://github.com/umjammer/vavi-apps-mfiplayer/blob/1.0.15/src/test/java/TestCase.java#L314) 
 
 ## References
 
@@ -87,6 +88,10 @@
    * https://github.com/Pusungwi/mmf_parser (rust)
  * mfi
    * https://github.com/logue/smfplayer.js
+   * https://github.com/denjhang/MLD_Player
+   * https://github.com/NaoyaShinota2004/MLD-Player-for-Android (yet another javax.sound.midi on android)
+ * jphone
+   * https://github.com/denjhang/ReMEXA/tree/main
 
 ## TODO
 
