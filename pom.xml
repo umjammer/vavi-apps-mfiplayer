@@ -250,9 +250,9 @@
     </dependency>
 
     <dependency>
-      <groupId>vavi</groupId> <!-- vavi / com.github.umjammer -->
+      <groupId>com.github.umjammer</groupId> <!-- vavi / com.github.umjammer -->
       <artifactId>vavi-sound-mdsound</artifactId>
-      <version>0.0.30-SNAPSHOT</version>
+      <version>0.0.32</version>
       <exclusions>
         <exclusion>
           <groupId>commons-codec</groupId>
