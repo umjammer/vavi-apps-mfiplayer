@@ -44,8 +44,9 @@ nothing of the dll is distributed, it is read at `open()`.
 
 ## notes as the native player plays them
 
-a key struck again while it is on is not struck again, the note goes on until the last note off, as the native
-player does (mfi notes longer than a gate time are notes overlapping by a tick).
+a key struck again while it is on is struck, in place of the voice it had, and goes on until the last note off, as
+the dll does. mfi notes longer than a gate time are notes of gate time 255 overlapping the next by a tick, vavi-sound
+joins them into one when it converts an mfi.
 
 ## compared
 

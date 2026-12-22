@@ -120,7 +120,7 @@ public final class UcsAudioEngine implements AutoCloseable {
         boolean mfiBendRange;
         /** mfi pitch bend halves, 6 bits each, 32 is neutral, -1: the fine one is not told */
         int bendHigh = 0x20, bendLow = -1;
-        /** note ons of a key not yet off, the native player does not strike a sounding key again */
+        /** note ons of a key not yet off, it goes on until the last one is */
         final int[] keysOn = new int[128];
         boolean hold;
         /** 1: rpn, 2: nrpn, 0: none */
@@ -225,9 +225,13 @@ public final class UcsAudioEngine implements AutoCloseable {
         }
         synchronized (lock) {
             Channel c = channels[channel];
-            // a key struck again while it sounds goes on, as the native player does
-            // (mfi notes longer than a gate time overlap the next by a tick)
-            if (c.keysOn[key & 0x7f]++ > 0) return;
+            // a key struck again while it is on is struck, in place of the voice it had, as the dll
+            // does (the notes of a tie are joined when an mfi is converted)
+            if (c.keysOn[key & 0x7f]++ > 0) {
+                for (int i = 0; i < voices.length; i++) {
+                    if (voices[i] != null && voices[i].channel == c && voices[i].key == key && !voices[i].isReleased()) voices[i] = null;
+                }
+            }
             int note = key;
             while (note < 0x15) note += 12;
             while (note > 0x78) note -= 12;
@@ -669,18 +673,42 @@ public final class UcsAudioEngine implements AutoCloseable {
     // ---- audio
 
     /**
-     * @param pcm 16 bit little endian stereo
+     * @param pcm 16 bit little endian stereo, what does not fit is cut
      * @param frames frames to render
      */
     public void render(byte[] pcm, int frames) {
+        int[] left = new int[frames], right = new int[frames];
+        render(left, right, frames);
+        for (int f = 0; f < frames; f++) {
+            int l = FuetrekVoice.clamp16(left[f]);
+            int r = FuetrekVoice.clamp16(right[f]);
+            pcm[f * 4] = (byte) l;
+            pcm[f * 4 + 1] = (byte) (l >> 8);
+            pcm[f * 4 + 2] = (byte) r;
+            pcm[f * 4 + 3] = (byte) (r >> 8);
+        }
+    }
+
+    /**
+     * The sum of the voices as it is, for one who turns it down before cutting it to 16 bit:
+     * a dense song goes well over 16 bit here.
+     *
+     * @param left overwritten, 16 bit scaled, not cut to it
+     * @param right overwritten, 16 bit scaled, not cut to it
+     * @param frames frames to render
+     */
+    public void render(int[] left, int[] right, int frames) {
         synchronized (lock) {
-            int[] left = new int[frames], right = new int[frames];
-            // the native synthesizer renders a voice through the block and then the next one,
-            // the control counter goes on for every frame of every voice
+            java.util.Arrays.fill(left, 0, frames, 0);
+            java.util.Arrays.fill(right, 0, frames, 0);
+            // every voice is rendered through the same frames, so from the same control counter:
+            // frames may be any number, not a control block only
+            int start = counter;
             for (int i = 0; i < voices.length; i++) {
                 FuetrekVoice voice = voices[i];
                 if (voice == null) continue;
                 boolean active = true;
+                counter = start;
                 for (int f = 0; f < frames; f++) {
                     if (active) {
                         active = voice.render(counter);
@@ -693,14 +721,7 @@ public final class UcsAudioEngine implements AutoCloseable {
                 }
                 if (!active) voices[i] = null;
             }
-            for (int f = 0; f < frames; f++) {
-                int l = FuetrekVoice.clamp16(left[f]);
-                int r = FuetrekVoice.clamp16(right[f]);
-                pcm[f * 4] = (byte) l;
-                pcm[f * 4 + 1] = (byte) (l >> 8);
-                pcm[f * 4 + 2] = (byte) r;
-                pcm[f * 4 + 3] = (byte) (r >> 8);
-            }
+            counter = (start + frames) & (BLOCK - 1);
         }
     }
 
