@@ -228,9 +228,44 @@ class UcsAudioEngineTest {
         assertTrue(voice.isReleased());
     }
 
-    /** a key struck again while it is on goes on until the last note off, as the native player does */
+    /** a render of any number of frames is the same sound, the voices share the control counter */
     @Test
-    void keyStruckAgainGoesOn() throws Exception {
+    void rendersTheSameByAnyLength() throws Exception {
+        UcsWaveBank.getInstance().clear();
+        byte[][] pcm = new byte[2][UcsAudioEngine.BLOCK * 200 * 4];
+        int[] lengths = {UcsAudioEngine.BLOCK, 32};
+        for (int i = 0; i < 2; i++) {
+            UcsAudioEngine engine = new UcsAudioEngine(FuetrekRom.getInstance(), false);
+            engine.programChange(0, 0);
+            for (int key : new int[] {48, 55, 60, 64}) engine.noteOn(0, key, 100);
+            byte[] b = new byte[lengths[i] * 4];
+            for (int p = 0; p < pcm[i].length; p += b.length) {
+                if (p == pcm[i].length / 2) for (int key : new int[] {48, 55, 60, 64}) engine.noteOff(0, key);
+                engine.render(b, lengths[i]);
+                System.arraycopy(b, 0, pcm[i], p, b.length);
+            }
+        }
+        org.junit.jupiter.api.Assertions.assertArrayEquals(pcm[0], pcm[1]);
+    }
+
+    /** more than 16 bit is left to the caller to turn down */
+    @Test
+    void rendersTheSumUncut() throws Exception {
+        UcsWaveBank.getInstance().clear();
+        UcsAudioEngine engine = new UcsAudioEngine(FuetrekRom.getInstance(), false);
+        for (int c = 0; c < 8; c++) {
+            engine.programChange(c, 0);
+            engine.controlChange(c, 7, 0x7f);
+            for (int key : new int[] {48, 52, 55, 60}) engine.noteOn(c, key, 0x7f);
+        }
+        int[] left = new int[8000], right = new int[8000];
+        engine.render(left, right, left.length);
+        assertTrue(java.util.Arrays.stream(left).anyMatch(v -> Math.abs(v) > 0x8000));
+    }
+
+    /** a key struck again while it is on is struck in place of its voice, until the last note off, as the dll does */
+    @Test
+    void keyStruckAgainIsStruck() throws Exception {
         UcsWaveBank.getInstance().clear();
         UcsAudioEngine engine = new UcsAudioEngine(FuetrekRom.getInstance(), false);
         engine.programChange(0, 0);
@@ -238,11 +273,12 @@ class UcsAudioEngineTest {
         FuetrekVoice first = voiceOf(engine);
         render(engine, 0.1);
         engine.noteOn(0, 60, 100);
+        FuetrekVoice second = voiceOf(engine);
+        assertTrue(first != second);
         engine.noteOff(0, 60);
-        assertEquals(first, voiceOf(engine));
-        assertFalse(first.isReleased());
+        assertFalse(second.isReleased());
         engine.noteOff(0, 60);
-        assertTrue(first.isReleased());
+        assertTrue(second.isReleased());
     }
 
     /** mfi pitch bend halves make the word of the native player, 0xe7 is a modulation lane */
